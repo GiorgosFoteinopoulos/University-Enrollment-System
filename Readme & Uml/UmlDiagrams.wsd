@@ -1,0 +1,270 @@
+@startuml UniversityEnrollmentSystem
+
+skinparam classAttributeIconSize 0
+skinparam monochrome false
+skinparam shadowing false
+skinparam class {
+    BackgroundColor White
+    BorderColor #333333
+    ArrowColor #333333
+    FontName Arial
+}
+skinparam stereotypeCBackgroundColor #D4E6FF
+skinparam stereotypeIBackgroundColor #D4FFD4
+
+title University Course Enrollment System — Class Diagram
+
+' ─────────────────────────────────────────────
+' INTERFACES
+' ─────────────────────────────────────────────
+
+interface Gradable {
+    +addGrade(grade: double): void
+    +getAverageGrade(): double
+}
+
+interface Reportable {
+    +generateReport(): String
+}
+
+' ─────────────────────────────────────────────
+' ABSTRACT USER HIERARCHY
+' ─────────────────────────────────────────────
+
+abstract class User {
+    - userId: int
+    - username: String
+    - password: String
+    --
+    + User(userId: int, username: String, password: String)
+    + login(username: String, password: String): boolean
+    + {abstract} getRole(): String
+    + toString(): String
+}
+
+class Student {
+    - major: String
+    - enrollments: List<Enrollment>
+    --
+    + Student(userId: int, username: String, password: String, major: String)
+    + addEnrollment(e: Enrollment): void
+    + getActiveEnrollments(): List<Enrollment>
+    + getEnrollments(): List<Enrollment>
+    + getMajor(): String
+    + getRole(): String
+    + toString(): String
+}
+
+class Professor {
+    - department: String
+    - assignedCourses: List<Course>
+    --
+    + Professor(userId: int, username: String, password: String, department: String)
+    + assignCourse(course: Course): void
+    + getAssignedCourses(): List<Course>
+    + getDepartment(): String
+    + generateReport(): String
+    + getRole(): String
+    + toString(): String
+}
+
+' ─────────────────────────────────────────────
+' ABSTRACT COURSE HIERARCHY
+' ─────────────────────────────────────────────
+
+abstract class Course {
+    - courseId: int
+    - title: String
+    - department: String
+    - credits: int
+    - capacity: int
+    - slots: TimeSlot[]
+    - enrolledStudents: List<Student>
+    - grades: List<Double>
+    - feedback: List<String>
+    --
+    + Course(courseId: int, title: String, department: String,\n  credits: int, capacity: int, numSlots: int)
+    + enroll(student: Student): boolean
+    + unenroll(student: Student): boolean
+    + isFull(): boolean
+    + getOccupancyRate(): double
+    + addGrade(grade: double): void
+    + getAverageGrade(): double
+    + addFeedback(comment: String): void
+    + getFeedback(): List<String>
+    + setSlot(index: int, slot: TimeSlot): void
+    + getSlots(): TimeSlot[]
+    + getEnrolledStudents(): List<Student>
+    + getCourseId(): int
+    + getTitle(): String
+    + getDepartment(): String
+    + getCredits(): int
+    + getCapacity(): int
+    + {abstract} getCourseType(): String
+    + toString(): String
+}
+
+class LectureCourse {
+    - hasRecording: boolean
+    - guestSpeakers: boolean
+    --
+    + LectureCourse(courseId: int, title: String, department: String,\n  credits: int, capacity: int, numSlots: int,\n  hasRecording: boolean, guestSpeakers: boolean)
+    + isHasRecording(): boolean
+    + isGuestSpeakers(): boolean
+    + getCourseType(): String
+    + toString(): String
+}
+
+class LabCourse {
+    - equipmentRequired: String
+    - hasAssistant: boolean
+    --
+    + LabCourse(courseId: int, title: String, department: String,\n  credits: int, capacity: int, numSlots: int,\n  equipmentRequired: String, hasAssistant: boolean)
+    + getEquipmentRequired(): String
+    + isHasAssistant(): boolean
+    + getCourseType(): String
+    + toString(): String
+}
+
+' ─────────────────────────────────────────────
+' TIMESLOT
+' ─────────────────────────────────────────────
+
+class TimeSlot {
+    - day: String
+    - startTime: LocalTime
+    - endTime: LocalTime
+    - room: String
+    --
+    + TimeSlot(day: String, startTime: String,\n  endTime: String, room: String)
+    + conflictsWith(other: TimeSlot): boolean
+    + getDurationMinutes(): long
+    + getDay(): String
+    + getStartTime(): LocalTime
+    + getEndTime(): LocalTime
+    + getRoom(): String
+    + getStartTimeFormatted(): String
+    + getEndTimeFormatted(): String
+    + toString(): String
+}
+
+' ─────────────────────────────────────────────
+' ENROLLMENT
+' ─────────────────────────────────────────────
+
+class Enrollment {
+    - enrollmentId: int
+    - student: Student
+    - course: Course
+    - enrollmentDate: String
+    - isActive: boolean
+    --
+    + Enrollment(enrollmentId: int, student: Student,\n  course: Course, enrollmentDate: String)
+    + cancel(): void
+    + getEnrollmentId(): int
+    + getStudent(): Student
+    + getCourse(): Course
+    + getEnrollmentDate(): String
+    + isActive(): boolean
+    + toString(): String
+}
+
+' ─────────────────────────────────────────────
+' RECOMMENDATION ENGINE
+' ─────────────────────────────────────────────
+
+class RecommendationEngine {
+    --
+    + recommend(student: Student,\n  allCourses: List<Course>): List<Course>
+    - getPreferredDepartments(student: Student): List<String>
+    - getPreferredCredits(student: Student): int
+    - getEnrolledCourses(student: Student): List<Course>
+    - fallbackTopRated(allCourses: List<Course>,\n  alreadyEnrolled: List<Course>): List<Course>
+}
+
+' ─────────────────────────────────────────────
+' UNIVERSITY SYSTEM
+' ─────────────────────────────────────────────
+
+class UniversitySystem {
+    - courses: List<Course>
+    - users: List<User>
+    - enrollments: List<Enrollment>
+    - nextEnrollmentId: int
+    --
+    + UniversitySystem()
+    - loadSampleData(): void
+    + login(username: String, password: String): User
+    + searchCourses(department: String,\n  minCredits: int, maxCredits: int): List<Course>
+    + enrollStudent(student: Student, course: Course,\n  enrollmentDate: String): Enrollment
+    + cancelEnrollment(student: Student,\n  enrollmentId: int): boolean
+    + getCourses(): List<Course>
+    + getUsers(): List<User>
+    + getEnrollments(): List<Enrollment>
+}
+
+' ─────────────────────────────────────────────
+' CUSTOM EXCEPTIONS
+' ─────────────────────────────────────────────
+
+class CourseFullException {
+    + CourseFullException(message: String)
+}
+
+class InvalidGradeException {
+    + InvalidGradeException(message: String)
+}
+
+class InvalidLoginException {
+    + InvalidLoginException(message: String)
+}
+
+class EnrollmentNotFoundException {
+    + EnrollmentNotFoundException(message: String)
+}
+
+' ─────────────────────────────────────────────
+' RELATIONSHIPS
+' ─────────────────────────────────────────────
+
+' Inheritance — User hierarchy
+User <|-- Student
+User <|-- Professor
+
+' Inheritance — Course hierarchy
+Course <|-- LectureCourse
+Course <|-- LabCourse
+
+' Interface implementation
+Course ..|> Gradable
+Professor ..|> Reportable
+
+' Composition: Course owns TimeSlot array
+Course *-- "0..*" TimeSlot : slots[]
+
+' Composition: Student owns Enrollment list
+Student *-- "0..*" Enrollment : enrollments
+
+' Association: Enrollment links to Course and Student
+Enrollment --> "1" Course : course
+Enrollment --> "1" Student : student
+
+' Association: Professor manages assigned Courses
+Professor "1" --> "0..*" Course : assignedCourses
+
+' Usage: UniversitySystem manages everything
+UniversitySystem o-- "0..*" Course
+UniversitySystem o-- "0..*" User
+UniversitySystem o-- "0..*" Enrollment
+
+' Usage: RecommendationEngine uses Student and Course
+RecommendationEngine ..> Student : uses
+RecommendationEngine ..> Course  : uses
+
+' Exception inheritance
+Exception <|-- CourseFullException
+Exception <|-- InvalidGradeException
+Exception <|-- InvalidLoginException
+Exception <|-- EnrollmentNotFoundException
+
+@enduml
